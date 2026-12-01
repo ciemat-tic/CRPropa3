@@ -51,6 +51,10 @@ public:
 	};
 
 private:
+
+	void tryStepIncrement(const Y &y, Y &out, Y &error, double h,
+			ParticleState &particle, double z,
+			Vector3d &displacement) const;
 	std::vector<double> a, b, bs; /*< Cash-Karp coefficients */
 	ref_ptr<MagneticField> field;
 	double tolerance; /*< target relative error of the numerical integration */

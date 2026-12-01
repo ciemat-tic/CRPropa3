@@ -629,3 +629,48 @@ int main(int argc, char **argv) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(testSimplePropagation, smallStepsAtLargePosition) {
+    const double origin = 1e16;
+    Candidate c(22, 1 * TeV, Vector3d(origin, 0., 0.),
+                Vector3d(1., 0., 0.));
+    SimplePropagation propagation(1., 1.);
+    for (int i = 0; i < 1024; ++i)
+        propagation.process(&c);
+    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+}
+
+TEST(testPropagationCK, neutralSmallStepsAtLargePosition) {
+    const double origin = 1e16;
+    Candidate c(22, 1 * TeV, Vector3d(origin, 0., 0.),
+                Vector3d(1., 0., 0.));
+    PropagationCK propagation(
+        new UniformMagneticField(Vector3d(0., 0., 0.)),
+        1e-8, 1., 1.);
+    for (int i = 0; i < 1024; ++i)
+        propagation.process(&c);
+    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+}
+
+TEST(testPropagationCK, chargedSmallStepsAtLargePosition) {
+    const double origin = 1e16;
+    Candidate c(11, 1 * TeV, Vector3d(origin, 0., 0.),
+                Vector3d(1., 0., 0.));
+    PropagationCK propagation(
+        new UniformMagneticField(Vector3d(0., 0., 0.)),
+        1e-8, 1., 1.);
+    for (int i = 0; i < 1024; ++i)
+        propagation.process(&c);
+    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
+    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+}
+
+} // namespace crpropa

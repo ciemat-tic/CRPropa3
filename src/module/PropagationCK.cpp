@@ -25,26 +25,37 @@ const double cash_karp_bs[] = {
 	2825. / 27648., 0., 18575. / 48384., 13525. / 55296., 277. / 14336., 1. / 4.
 };
 
-void PropagationCK::tryStep(const Y &y, Y &out, Y &error, double h,
+void PropagationCK::tryStep(
+		const Y &y, Y &out, Y &error, double h,
 		ParticleState &particle, double z) const {
-	std::vector<Y> k(6);
+	Vector3d displacement;
+	tryStepIncrement(y, out, error, h, particle, z, displacement);
+}
 
-	out = y;
+void PropagationCK::tryStepIncrement(
+		const Y &y, Y &out, Y &error, double h,
+		ParticleState &particle, double z,
+		Vector3d &displacement) const {
+	std::vector<Y> k(6);
+	Y increment(0);
 	error = Y(0);
 
-	// calculate the sum of b_i * k_i
 	for (size_t i = 0; i < 6; i++) {
-
-		Y y_n = y;
+		Y stageIncrement(0);
 		for (size_t j = 0; j < i; j++)
-			y_n += k[j] * a[i * 6 + j] * h;
+			stageIncrement += k[j] * a[i * 6 + j] * h;
 
-		// update k_i
-		k[i] = dYdt(y_n, particle, z);
+		Y stage = y;
+		stage += stageIncrement;
+		k[i] = dYdt(stage, particle, z);
 
-		out += k[i] * b[i] * h;
+		increment += k[i] * b[i] * h;
 		error += k[i] * (b[i] - bs[i]) * h;
 	}
+
+	displacement = increment.x;
+	out = y;
+	out += increment;
 }
 
 PropagationCK::Y PropagationCK::dYdt(const Y &y, ParticleState &p, double z) const {
@@ -90,7 +101,7 @@ void PropagationCK::process(Candidate *candidate) const {
 	// rectilinear propagation for neutral particles
 	if (current.getCharge() == 0) {
 		step = clip(candidate->getNextStep(), minStep, maxStep);
-		current.setPosition(yIn.x + yIn.u * step);
+		current.advancePosition(yIn.u * step);
 		candidate->setCurrentStep(step);
 		candidate->setNextStep(maxStep);
 		return;
@@ -103,6 +114,7 @@ void PropagationCK::process(Candidate *candidate) const {
 		return;
 	}
 	Y yOut, yErr;
+	Vector3d displacement;
 	double newStep = step;
 	double z = candidate->getRedshift();
 
@@ -110,7 +122,7 @@ void PropagationCK::process(Candidate *candidate) const {
 	// if minStep is the same as maxStep the adaptive algorithm with its error
 	// estimation is not needed and the computation time can be saved:
 	if (minStep == maxStep){
-		tryStep(yIn, yOut, yErr, step / speed, current, z);
+		tryStepIncrement(yIn, yOut, yErr, step / speed, current, z, displacement);
 	} else {
 		step = clip(candidate->getNextStep(), minStep, maxStep);
 		newStep = step;
@@ -118,7 +130,7 @@ void PropagationCK::process(Candidate *candidate) const {
 
 		// try performing step until the target error (tolerance) or the minimum/maximum step size has been reached
 		while (true) {
-			tryStep(yIn, yOut, yErr, step / speed, current, z);
+			tryStepIncrement(yIn, yOut, yErr, step / speed, current, z, displacement);
 			r = yErr.u.getR() / tolerance;  // ratio of absolute direction error and tolerance
 			if (r > 1) {  // large direction error relative to tolerance, try to decrease step size
 				if (step == minStep)  // already minimum step size
@@ -140,7 +152,7 @@ void PropagationCK::process(Candidate *candidate) const {
 		}
 	}
 
-	current.setPosition(yOut.x);
+	current.advancePosition(displacement);
 	current.setDirection(yOut.u.getUnitVector());
 	candidate->setCurrentStep(step);
 	candidate->setNextStep(newStep);

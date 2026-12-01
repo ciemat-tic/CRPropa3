@@ -23,6 +23,7 @@ class ParticleState {
 private:
 	int id; ///< particle ID (Particle Data Group numbering scheme)
 	double energy; ///< kinetic energy
+	Vector3d positionCompensation; ///< Position summation correction
 	Vector3d position; ///< position vector in comoving coordinates
 	Vector3d direction; ///< unit vector of velocity or momentum
 	double pmass; ///< particle rest mass
@@ -44,6 +45,8 @@ public:
 	 @param pos		vector containing the coordinates of the particle [in meters]
 	*/
 	void setPosition(const Vector3d &pos);
+	/** Add a comoving displacement using compensated summation. */
+	void advancePosition(const Vector3d &displacement);
 	/** Get position of particle.
 	 @returns Position vector of particle. If cosmological effects are included, the coordinates are comoving.
 	 */

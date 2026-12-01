@@ -1288,3 +1288,40 @@ int main(int argc, char **argv) {
 }
 
 } // namespace crpropa
+
+
+TEST(ParticleState, compensatedPositionAccumulation) {
+    crpropa::ParticleState p;
+    const double origin = 1e16;
+    p.setPosition(crpropa::Vector3d(origin, origin, origin));
+    for (int i = 0; i < 1024; ++i)
+        p.advancePosition(crpropa::Vector3d(1., -1., 1.));
+    EXPECT_DOUBLE_EQ(origin + 1024., p.getPosition().x);
+    EXPECT_DOUBLE_EQ(origin - 1024., p.getPosition().y);
+    EXPECT_DOUBLE_EQ(origin + 1024., p.getPosition().z);
+}
+
+TEST(ParticleState, compensatedPositionCopy) {
+    crpropa::ParticleState p;
+    const double origin = 1e16;
+    p.setPosition(crpropa::Vector3d(origin, 0., 0.));
+    p.advancePosition(crpropa::Vector3d(1., 0., 0.));
+
+    crpropa::ParticleState copied(p);
+    crpropa::ParticleState assigned;
+    assigned = p;
+
+    copied.advancePosition(crpropa::Vector3d(1., 0., 0.));
+    assigned.advancePosition(crpropa::Vector3d(1., 0., 0.));
+    EXPECT_DOUBLE_EQ(origin + 2., copied.getPosition().x);
+    EXPECT_DOUBLE_EQ(origin + 2., assigned.getPosition().x);
+}
+
+TEST(ParticleState, setPositionResetsCompensation) {
+    crpropa::ParticleState p;
+    p.setPosition(crpropa::Vector3d(1e16, 0., 0.));
+    p.advancePosition(crpropa::Vector3d(1., 0., 0.));
+    p.setPosition(crpropa::Vector3d(0., 0., 0.));
+    p.advancePosition(crpropa::Vector3d(1., 0., 0.));
+    EXPECT_DOUBLE_EQ(1., p.getPosition().x);
+}

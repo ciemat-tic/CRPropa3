@@ -15,7 +15,7 @@
 
 namespace crpropa {
 
-ParticleState::ParticleState(int id, double E, Vector3d pos, Vector3d dir): id(0), energy(0.), position(0.), direction(0.), pmass(0.), charge(0.)
+ParticleState::ParticleState(int id, double E, Vector3d pos, Vector3d dir): id(0), energy(0.), positionCompensation(0.), position(0.), direction(0.), pmass(0.), charge(0.)
 {
 	setId(id);
 	setEnergy(E);
@@ -25,6 +25,14 @@ ParticleState::ParticleState(int id, double E, Vector3d pos, Vector3d dir): id(0
 
 void ParticleState::setPosition(const Vector3d &pos) {
 	position = pos;
+	positionCompensation = Vector3d(0.);
+}
+
+void ParticleState::advancePosition(const Vector3d &displacement) {
+	const Vector3d increment = displacement - positionCompensation;
+	const Vector3d updated = position + increment;
+	positionCompensation = (updated - position) - increment;
+	position = updated;
 }
 
 const Vector3d &ParticleState::getPosition() const {
