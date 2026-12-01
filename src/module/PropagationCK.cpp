@@ -27,8 +27,7 @@ const double cash_karp_bs[] = {
 
 void PropagationCK::tryStep(const Y &y, Y &out, Y &error, double h,
 		ParticleState &particle, double z) const {
-	std::vector<Y> k;
-	k.reserve(6);
+	std::vector<Y> k(6);
 
 	out = y;
 	error = Y(0);
