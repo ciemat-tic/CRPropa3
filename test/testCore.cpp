@@ -1451,3 +1451,18 @@ TEST(ParticleState, setMomentumNonRelativisticPrecision) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(ParticleState, nonRelativisticVelocityPrecision) {
+    ParticleState p;
+    p.setId(nucleusId(1, 1));
+    const double speeds[] = {1e-3, 1., 100.};
+    for (double speed : speeds) {
+        p.setEnergy(0.5 * p.getMass() * speed * speed);
+        EXPECT_NEAR(speed, p.getVelocity().getR(), speed * 1e-12);
+    }
+}
+
+} // namespace crpropa

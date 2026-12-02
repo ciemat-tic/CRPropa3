@@ -123,18 +123,20 @@ Vector3d ParticleState::getVelocity() const {
 	if (pmass <= 0.)
 		return direction * c_light;
 
-	const double gamma = 1. + energy / (pmass * c_squared);
-
-	if (gamma <= 1.)
+	if (energy <= 0.)
 		return direction * 0.;
 
-	const double beta2 = 1. - 1. / (gamma * gamma);
-
-	if (beta2 <= 0.)
-		return direction * 0.;
-
-	return direction * (c_light * std::sqrt(beta2));
+	const double x = energy / (pmass * c_squared);
+	double beta;
+	if (x <= 1.) {
+		beta = std::sqrt(x) * std::sqrt(x + 2.) / (x + 1.);
+	} else {
+		const double inverseGamma = 1. / (1. + x);
+		beta = std::sqrt((1. - inverseGamma) * (1. + inverseGamma));
+	}
+	return direction * (c_light * beta);
 }
+
 
 void ParticleState::setMomentum(double momentum) {
 	momentum = std::max(0., momentum);
