@@ -1466,3 +1466,48 @@ TEST(ParticleState, nonRelativisticVelocityPrecision) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(Candidate, compensatedTrajectorySecondaries) {
+    const double origin = 1e16;
+    Candidate c(22, 1 * TeV);
+    c.setTrajectoryLength(origin);
+    c.setCurrentStep(1.);
+
+    c.addSecondary(22, 1 * GeV);
+    c.addSecondary(22, 1 * GeV, c.current.getPosition());
+
+    ASSERT_EQ(2u, c.secondaries.size());
+    for (size_t i = 0; i < c.secondaries.size(); ++i) {
+        SCOPED_TRACE(i);
+        c.secondaries[i]->setCurrentStep(1.);
+        EXPECT_EQ(
+            origin + 2.,
+            c.secondaries[i]->getTrajectoryLength()
+        );
+    }
+}
+
+} // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(Candidate, compensatedTrajectorySecondaryBacktracking) {
+    const double origin = 1e16;
+    Candidate c(22, 1 * TeV);
+    c.setTrajectoryLength(origin);
+    c.setCurrentStep(1.);
+    c.current.setPosition(Vector3d(1., 0., 0.));
+    c.addSecondary(22, 1 * GeV, Vector3d(0., 0., 0.));
+
+    ASSERT_EQ(1u, c.secondaries.size());
+    EXPECT_EQ(origin, c.secondaries[0]->getTrajectoryLength());
+    c.secondaries[0]->setCurrentStep(1.);
+    c.secondaries[0]->setCurrentStep(1.);
+    EXPECT_EQ(origin + 2., c.secondaries[0]->getTrajectoryLength());
+}
+
+} // namespace crpropa

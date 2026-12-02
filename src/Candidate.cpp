@@ -179,6 +179,7 @@ void Candidate::addSecondary(int id, double energy, double w, std::string tagOri
 	ref_ptr<Candidate> secondary = new Candidate;
 	secondary->setRedshift(redshift);
 	secondary->setTrajectoryLength(trajectoryLength);
+	secondary->trajectoryCompensation = trajectoryCompensation;
 	secondary->setTime(time);
 	secondary->timeCompensation = timeCompensation;
 	secondary->setWeight(weight * w);
@@ -201,7 +202,12 @@ void Candidate::addSecondary(int id, double energy, Vector3d position, double w,
 	const double distanceToCreation = (current.getPosition() - position).getR();
 	const long double v = static_cast<long double>(getVelocity());	
 	secondary->setRedshift(redshift);
-	secondary->setTrajectoryLength(trajectoryLength - (current.getPosition() - position).getR());
+	secondary->trajectoryLength = trajectoryLength;
+	const double increment = -distanceToCreation - trajectoryCompensation;
+	const double updated = trajectoryLength + increment;
+	secondary->trajectoryCompensation =
+		(updated - trajectoryLength) - increment;
+	secondary->trajectoryLength = updated;
 	secondary->time = time;
 	secondary->timeCompensation = timeCompensation;
 	if (v > 0) {
