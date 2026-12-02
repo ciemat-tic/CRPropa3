@@ -145,9 +145,14 @@ void ParticleState::setMomentum(double momentum) {
 	}
 
 	const long double p = static_cast<long double>(momentum);
-	const long double mc = static_cast<long double>(pmass) * c_light;
+	const long double mc = static_cast<long double>(pmass) * static_cast<long double>(c_light);
+	const long double totalMomentumEnergy = sqrtl(p * p + mc * mc);
 
-	energy = static_cast<double>((sqrtl(p * p + mc * mc) - mc) * c_light);
+	const long double kineticEnergy =
+		p * p * static_cast<long double>(c_light) /
+		(totalMomentumEnergy + mc);
+
+	energy = static_cast<double>(kineticEnergy);
 }
 
 Vector3d ParticleState::getMomentum() const {

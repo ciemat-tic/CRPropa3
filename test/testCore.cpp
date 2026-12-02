@@ -1431,3 +1431,23 @@ TEST(Candidate, compensatedClockSecondaryBacktracking) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(ParticleState, setMomentumNonRelativisticPrecision) {
+    ParticleState particle;
+    particle.setId(nucleusId(1, 1));
+
+    const double mass = particle.getMass();
+    const double speed = 1e-3; // m/s
+    const double momentum = mass * speed;
+    const double expected = 0.5 * mass * speed * speed;
+
+    particle.setMomentum(momentum);
+
+    EXPECT_GT(particle.getEnergy(), 0.);
+    EXPECT_NEAR(expected, particle.getEnergy(), expected * 1e-12);
+}
+
+} // namespace crpropa
