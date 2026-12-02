@@ -55,8 +55,14 @@ TEST(testSimplePropagation, trajectoryLengthAndTimeTrackSpeed) {
 
 		const double speed = c.getVelocity();
 		const double measuredSpeed = c.getTrajectoryLength() / static_cast<double>(c.getTime());
-		const double gamma = 1. + energies[i] / (mass_proton * c_squared);
-		const double expectedSpeed = c_light * std::sqrt(1. - 1. / (gamma * gamma));
+		const long double kinetic = energies[i];
+		const long double rest =
+			static_cast<long double>(p.getMass()) * c_squared;
+		const long double momentumTimesC =
+			std::sqrt(kinetic * (kinetic + 2.L * rest));
+		const double expectedSpeed = static_cast<double>(
+			static_cast<long double>(c_light) * momentumTimesC
+			/ (kinetic + rest));
 
 		EXPECT_DOUBLE_EQ(step, c.getCurrentStep());
 		EXPECT_DOUBLE_EQ(step, c.getTrajectoryLength());
