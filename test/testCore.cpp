@@ -1335,7 +1335,7 @@ TEST(Candidate, compensatedTrajectoryAccumulation) {
     c.setTrajectoryLength(origin);
     for (int i = 0; i < 1024; ++i)
         c.setCurrentStep(1.);
-    EXPECT_DOUBLE_EQ(origin + 1024., c.getTrajectoryLength());
+    EXPECT_EQ(origin + 1024., c.getTrajectoryLength());
 }
 
 TEST(Candidate, compensatedTrajectoryClone) {
@@ -1345,7 +1345,7 @@ TEST(Candidate, compensatedTrajectoryClone) {
     c.setCurrentStep(1.);
     ref_ptr<Candidate> copied = c.clone(false);
     copied->setCurrentStep(1.);
-    EXPECT_DOUBLE_EQ(origin + 2., copied->getTrajectoryLength());
+    EXPECT_EQ(origin + 2., copied->getTrajectoryLength());
 }
 
 TEST(Candidate, setTrajectoryLengthResetsCompensation) {
@@ -1354,7 +1354,7 @@ TEST(Candidate, setTrajectoryLengthResetsCompensation) {
     c.setCurrentStep(1.);
     c.setTrajectoryLength(0.);
     c.setCurrentStep(1.);
-    EXPECT_DOUBLE_EQ(1., c.getTrajectoryLength());
+    EXPECT_EQ(1., c.getTrajectoryLength());
 }
 
 TEST(Candidate, restartResetsTrajectoryCompensation) {
@@ -1362,9 +1362,9 @@ TEST(Candidate, restartResetsTrajectoryCompensation) {
     c.setTrajectoryLength(1e16);
     c.setCurrentStep(1.);
     c.restart();
-    EXPECT_DOUBLE_EQ(0., c.getTrajectoryLength());
+    EXPECT_EQ(0., c.getTrajectoryLength());
     c.setCurrentStep(1.);
-    EXPECT_DOUBLE_EQ(1., c.getTrajectoryLength());
+    EXPECT_EQ(1., c.getTrajectoryLength());
 }
 
 } // namespace crpropa
