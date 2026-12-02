@@ -354,3 +354,65 @@ int main(int argc, char **argv) {
 }
 
 } // namespace crpropa
+
+#include <cstdio>
+
+#ifdef CRPROPA_HAVE_HDF5
+#include <hdf5.h>
+#include "crpropa/module/HDF5Output.h"
+
+namespace crpropa {
+
+TEST(HDF5Output, splitClockPreservesSmallIncrements) {
+    const char *filename = "test_split_clock.h5";
+    Candidate c(22, 1 * TeV);
+    const long double reference = 66705152425405952.L;
+    c.setTime(reference);
+    for (int i = 0; i < 65536; ++i)
+        c.setCurrentStep(c_light / 65536.);
+
+    {
+        HDF5Output output(filename, Output::Event1D);
+        output.setStoreTimeParts(true);
+        // Deliberately use a non-SI scale for the legacy time column.
+        output.setTimeScale(Myr);
+        output.process(&c);
+        output.close();
+    }
+
+    hid_t file = H5Fopen(filename, H5F_ACC_RDONLY, H5P_DEFAULT);
+    ASSERT_GE(file, 0);
+    hid_t ds = H5Dopen2(file, "CRPROPA3", H5P_DEFAULT);
+    ASSERT_GE(ds, 0);
+
+    struct ClockRow { double high; double low; };
+    ClockRow row = {};
+    hid_t type = H5Tcreate(H5T_COMPOUND, sizeof(ClockRow));
+    ASSERT_GE(type, 0);
+    ASSERT_GE(H5Tinsert(type, "time_hi",
+                       HOFFSET(ClockRow, high), H5T_NATIVE_DOUBLE), 0);
+    ASSERT_GE(H5Tinsert(type, "time_lo",
+                       HOFFSET(ClockRow, low), H5T_NATIVE_DOUBLE), 0);
+    ASSERT_GE(H5Dread(ds, type, H5S_ALL, H5S_ALL,
+                     H5P_DEFAULT, &row), 0);
+
+    hid_t attr = H5Aopen(ds, "TimePartsScale", H5P_DEFAULT);
+    ASSERT_GE(attr, 0);
+    double scale = 0.;
+    ASSERT_GE(H5Aread(attr, H5T_NATIVE_DOUBLE, &scale), 0);
+    EXPECT_DOUBLE_EQ(1., scale);
+
+    const long double elapsed =
+        (static_cast<long double>(row.high) - reference)
+        + static_cast<long double>(row.low);
+    EXPECT_NEAR(1., static_cast<double>(elapsed), 1e-10);
+
+    H5Aclose(attr);
+    H5Tclose(type);
+    H5Dclose(ds);
+    H5Fclose(file);
+    std::remove(filename);
+}
+
+} // namespace crpropa
+#endif

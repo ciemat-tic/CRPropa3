@@ -7,6 +7,7 @@
 
 #include <hdf5.h>
 #include <cstring>
+#include <stdexcept>
 
 const hsize_t RANK = 1;
 const hsize_t BUFFER_SIZE = 1024 * 16;
@@ -48,14 +49,21 @@ hid_t variantTypeToH5T_NATIVE(Variant::Type type) {
 	}
 }
 
-HDF5Output::HDF5Output() :  Output(), filename(), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
+HDF5Output::HDF5Output() :  Output(), filename(), storeTimeParts(false), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
 }
 
-HDF5Output::HDF5Output(const std::string& filename) :  Output(), filename(filename), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
+HDF5Output::HDF5Output(const std::string& filename) :  Output(), filename(filename), storeTimeParts(false), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
 }
 
-HDF5Output::HDF5Output(const std::string& filename, OutputType outputtype) :  Output(outputtype), filename(filename), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
+HDF5Output::HDF5Output(const std::string& filename, OutputType outputtype) :  Output(outputtype), filename(filename), storeTimeParts(false), file(-1), sid(-1), dset(-1), dataspace(-1), candidatesSinceFlush(0), flushLimit(std::numeric_limits<unsigned int>::max()) {
 	outputtype = outputtype;
+}
+
+void HDF5Output::setStoreTimeParts(bool enabled) {
+	if (file >= 0)
+		throw std::runtime_error(
+			"Configure split clock output before opening the file");
+	storeTimeParts = enabled;
 }
 
 HDF5Output::~HDF5Output() {
@@ -108,6 +116,10 @@ void HDF5Output::open(const std::string& filename) {
 		H5Tinsert(sid, "D", HOFFSET(OutputRow, D), H5T_NATIVE_DOUBLE);
 	if (fields.test(TimeColumn))
 		H5Tinsert(sid, "time", HOFFSET(OutputRow, time), H5T_NATIVE_DOUBLE);
+	if (storeTimeParts) {
+		H5Tinsert(sid, "time_hi", HOFFSET(OutputRow, timeHigh), H5T_NATIVE_DOUBLE);
+		H5Tinsert(sid, "time_lo", HOFFSET(OutputRow, timeLow), H5T_NATIVE_DOUBLE);
+	}
 	if (fields.test(RedshiftColumn))
 		H5Tinsert(sid, "z", HOFFSET(OutputRow, z), H5T_NATIVE_DOUBLE);
 	if (fields.test(SerialNumberColumn))
@@ -207,6 +219,8 @@ void HDF5Output::open(const std::string& filename) {
 	insertStringAttribute("Version", g_GIT_DESC);
 	insertDoubleAttribute("LengthScale", this->lengthScale);
 	insertDoubleAttribute("TimeScale", this->timeScale);
+	if (storeTimeParts)
+		insertDoubleAttribute("TimePartsScale", 1.);
 	insertDoubleAttribute("EnergyScale", this->energyScale);
 
 	// add ranom seeds
@@ -262,6 +276,8 @@ void HDF5Output::process(Candidate* candidate) const {
 	OutputRow r;
 	r.D = candidate->getTrajectoryLength() / lengthScale;
 	r.time = candidate->getTime() / timeScale;
+	r.timeHigh = candidate->getTimeHigh();
+	r.timeLow = candidate->getTimeLow();
 	r.z = candidate->getRedshift();
 
 	r.SN = candidate->getSerialNumber();

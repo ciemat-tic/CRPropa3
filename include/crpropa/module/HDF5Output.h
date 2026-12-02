@@ -55,6 +55,8 @@ class HDF5Output: public Output {
 	typedef struct OutputRow {
 		double D;
 		double time;
+		double timeHigh;
+		double timeLow;
 		double z;
 		uint64_t SN;
 		int32_t ID;
@@ -89,6 +91,7 @@ class HDF5Output: public Output {
 	} OutputRow;
 
 	std::string filename;
+	bool storeTimeParts;
 
 	hid_t file, sid;
 	hid_t dset, dataspace;
@@ -115,6 +118,11 @@ public:
 	 */
 	HDF5Output(const std::string &filename, OutputType outputtype);
 	~HDF5Output();
+
+	/** Enable split clock output in seconds before opening the file.
+	 * The legacy time column and TimeScale remain unchanged.
+	 */
+	void setStoreTimeParts(bool enabled);
 
 	void process(Candidate *candidate) const;
 	herr_t insertStringAttribute(const std::string &key, const std::string &value);
