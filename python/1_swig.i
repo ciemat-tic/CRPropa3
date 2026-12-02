@@ -101,3 +101,18 @@
 
 /* Hide some known warnings */
 #pragma SWIG nowarn=312,325,361,389,401,503,508,509
+
+%typemap(in) long double {
+    double value = PyFloat_AsDouble($input);
+    if (PyErr_Occurred())
+        SWIG_exception_fail(SWIG_TypeError, "Expected a real number");
+    $1 = static_cast<long double>(value);
+}
+
+%typemap(out) long double {
+    $result = PyFloat_FromDouble(static_cast<double>($1));
+}
+
+%typemap(typecheck, precedence=SWIG_TYPECHECK_DOUBLE) long double {
+    $1 = PyFloat_Check($input) || PyLong_Check($input);
+}

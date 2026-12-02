@@ -8,7 +8,7 @@
 namespace crpropa {
 
 Candidate::Candidate(int id, double E, Vector3d pos, Vector3d dir, double z, double weight, std::string tagOrigin) :
-  redshift(z), trajectoryCompensation(0), trajectoryLength(0), weight(weight), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin(tagOrigin), time(0) {
+  redshift(z), trajectoryCompensation(0), trajectoryLength(0), weight(weight), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin(tagOrigin), timeCompensation(0), time(0) {
 	ParticleState state(id, E, pos, dir);
 	source = state;
 	created = state;
@@ -28,7 +28,7 @@ Candidate::Candidate(int id, double E, Vector3d pos, Vector3d dir, double z, dou
 }
 
 Candidate::Candidate(const ParticleState &state) :
-		source(state), created(state), current(state), previous(state), redshift(0), trajectoryCompensation(0), trajectoryLength(0), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin ("PRIM"), time(0) {
+		source(state), created(state), current(state), previous(state), redshift(0), trajectoryCompensation(0), trajectoryLength(0), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin ("PRIM"), timeCompensation(0), time(0) {
 
 #if defined(OPENMP_3_1)
 		#pragma omp atomic capture
@@ -101,8 +101,13 @@ void Candidate::setCurrentStep(double lstep) {
 	trajectoryCompensation = (updated - trajectoryLength) - increment;
 	trajectoryLength = updated;
 
-	if (v > 0)
-		time += static_cast<long double>(lstep) / v;
+	if (v > 0) {
+		const long double dt = static_cast<long double>(lstep) / v;
+		const long double increment = dt - timeCompensation;
+		const long double updatedTime = time + increment;
+		timeCompensation = (updatedTime - time) - increment;
+		time = updatedTime;
+	}
 }
 
 void Candidate::setNextStep(double step) {
@@ -127,10 +132,21 @@ std::string Candidate::getTagOrigin () const {
 
 void Candidate::setTime(long double t) {
 	time = t;
+	timeCompensation = 0;
 }
 
 long double Candidate::getTime() const {
-	return time;
+	return time - timeCompensation;
+}
+
+double Candidate::getTimeHigh() const {
+	return static_cast<double>(time);
+}
+
+double Candidate::getTimeLow() const {
+	const double high = getTimeHigh();
+	return static_cast<double>(
+		(time - static_cast<long double>(high)) - timeCompensation);
 }
 
 const Variant &Candidate::getProperty(const std::string &name) const {
@@ -164,6 +180,7 @@ void Candidate::addSecondary(int id, double energy, double w, std::string tagOri
 	secondary->setRedshift(redshift);
 	secondary->setTrajectoryLength(trajectoryLength);
 	secondary->setTime(time);
+	secondary->timeCompensation = timeCompensation;
 	secondary->setWeight(weight * w);
 	secondary->setTagOrigin(tagOrigin);
 	for (PropertyMap::const_iterator it = properties.begin(); it != properties.end(); ++it) {
@@ -185,10 +202,17 @@ void Candidate::addSecondary(int id, double energy, Vector3d position, double w,
 	const long double v = static_cast<long double>(getVelocity());	
 	secondary->setRedshift(redshift);
 	secondary->setTrajectoryLength(trajectoryLength - (current.getPosition() - position).getR());
-	if (v > 0)
-		secondary->setTime(time - static_cast<long double>(distanceToCreation) / v);
-	else
-		secondary->setTime(time);
+	secondary->time = time;
+	secondary->timeCompensation = timeCompensation;
+	if (v > 0) {
+		const long double dt =
+			-static_cast<long double>(distanceToCreation) / v;
+		const long double increment = dt - secondary->timeCompensation;
+		const long double updatedTime = secondary->time + increment;
+		secondary->timeCompensation =
+			(updatedTime - secondary->time) - increment;
+		secondary->time = updatedTime;
+	}
 	secondary->setWeight(weight * w);
 	secondary->setTagOrigin(tagOrigin);
 	for (PropertyMap::const_iterator it = properties.begin(); it != properties.end(); ++it) {
@@ -232,6 +256,7 @@ ref_ptr<Candidate> Candidate::clone(bool recursive) const {
 	cloned->trajectoryLength = trajectoryLength;
 	cloned->trajectoryCompensation = trajectoryCompensation;
 	cloned->time = time;
+	cloned->timeCompensation = timeCompensation;
 	cloned->currentStep = currentStep;
 	cloned->nextStep = nextStep;
 	if (recursive) {

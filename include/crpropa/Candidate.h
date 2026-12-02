@@ -48,6 +48,7 @@ private:
 	double currentStep; /**< Size of the currently performed step in [m] comoving units */
 	double nextStep; /**< Proposed size of the next propagation step in [m] comoving units */
 	std::string tagOrigin; /**< Name of interaction/source process which created this candidate*/
+	long double timeCompensation; /**< Clock summation correction */
 	long double time; /**< Time [s] that has passed in the laboratory frame of reference */
 
 	static uint64_t nextSerialNumber;
@@ -157,6 +158,11 @@ public:
 	 * @return Current time in seconds
 	 */
 	long double getTime() const;
+
+	/** Leading clock component in seconds. */
+	double getTimeHigh() const;
+	/** Residual clock component in seconds; retain separately. */
+	double getTimeLow() const;
 
 	/**
 	 Make a bid for the next step size: the lowest wins.

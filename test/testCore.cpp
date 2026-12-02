@@ -1368,3 +1368,66 @@ TEST(Candidate, restartResetsTrajectoryCompensation) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+TEST(Candidate, compensatedClockSmallIncrements) {
+    Candidate c(22, 1 * TeV);
+    const long double reference = 66705152425405952.L;
+    c.setTime(reference);
+    for (int i = 0; i < 65536; ++i)
+        c.setCurrentStep(c_light / 65536.);
+
+    const long double elapsed =
+        (static_cast<long double>(c.getTimeHigh()) - reference)
+        + static_cast<long double>(c.getTimeLow());
+    EXPECT_NEAR(1., static_cast<double>(elapsed), 1e-10);
+}
+
+TEST(Candidate, compensatedClockLifecycle) {
+    Candidate c(22, 1 * TeV);
+    c.setTime(66705152425405952.L);
+    c.setCurrentStep(c_light / 65536.);
+
+    ref_ptr<Candidate> copied = c.clone(false);
+    c.addSecondary(22, 1 * GeV);
+    c.addSecondary(22, 1 * GeV, c.current.getPosition());
+
+    EXPECT_DOUBLE_EQ(c.getTimeHigh(), copied->getTimeHigh());
+    EXPECT_DOUBLE_EQ(c.getTimeLow(), copied->getTimeLow());
+    ASSERT_EQ(2u, c.secondaries.size());
+    for (size_t i = 0; i < c.secondaries.size(); ++i) {
+        EXPECT_DOUBLE_EQ(c.getTimeHigh(),
+                         c.secondaries[i]->getTimeHigh());
+        EXPECT_DOUBLE_EQ(c.getTimeLow(),
+                         c.secondaries[i]->getTimeLow());
+    }
+
+    c.setTime(0.);
+    EXPECT_DOUBLE_EQ(0., c.getTimeHigh());
+    EXPECT_DOUBLE_EQ(0., c.getTimeLow());
+
+    copied->restart();
+    EXPECT_DOUBLE_EQ(0., copied->getTimeHigh());
+    EXPECT_DOUBLE_EQ(0., copied->getTimeLow());
+}
+
+TEST(Candidate, compensatedClockSecondaryBacktracking) {
+    const long double reference = 66705152425405952.L;
+    Candidate c(22, 1 * TeV);
+    c.setTime(reference);
+    c.setCurrentStep(c_light / 65536.);
+    c.current.setPosition(Vector3d(c_light, 0., 0.));
+    c.addSecondary(22, 1 * GeV, Vector3d(0., 0., 0.));
+
+    ASSERT_EQ(1u, c.secondaries.size());
+    const Candidate &s = *c.secondaries[0];
+    const long double elapsed =
+        (static_cast<long double>(s.getTimeHigh()) - reference)
+        + static_cast<long double>(s.getTimeLow());
+    EXPECT_NEAR(-1. + 1. / 65536.,
+                static_cast<double>(elapsed), 1e-10);
+}
+
+} // namespace crpropa
