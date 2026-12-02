@@ -8,7 +8,7 @@
 namespace crpropa {
 
 Candidate::Candidate(int id, double E, Vector3d pos, Vector3d dir, double z, double weight, std::string tagOrigin) :
-  redshift(z), trajectoryLength(0), weight(weight), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin(tagOrigin), time(0) {
+  redshift(z), trajectoryCompensation(0), trajectoryLength(0), weight(weight), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin(tagOrigin), time(0) {
 	ParticleState state(id, E, pos, dir);
 	source = state;
 	created = state;
@@ -28,7 +28,7 @@ Candidate::Candidate(int id, double E, Vector3d pos, Vector3d dir, double z, dou
 }
 
 Candidate::Candidate(const ParticleState &state) :
-		source(state), created(state), current(state), previous(state), redshift(0), trajectoryLength(0), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin ("PRIM"), time(0) {
+		source(state), created(state), current(state), previous(state), redshift(0), trajectoryCompensation(0), trajectoryLength(0), currentStep(0), nextStep(0), active(true), parent(0), tagOrigin ("PRIM"), time(0) {
 
 #if defined(OPENMP_3_1)
 		#pragma omp atomic capture
@@ -80,6 +80,7 @@ void Candidate::setRedshift(double z) {
 
 void Candidate::setTrajectoryLength(double a) {
 	trajectoryLength = a;
+	trajectoryCompensation = 0;
 }
 
 void Candidate::setWeight(double w) {
@@ -95,7 +96,10 @@ void Candidate::setCurrentStep(double lstep) {
 
 	const long double v = static_cast<long double>(getVelocity());
 
-	trajectoryLength += lstep;
+	const double increment = lstep - trajectoryCompensation;
+	const double updated = trajectoryLength + increment;
+	trajectoryCompensation = (updated - trajectoryLength) - increment;
+	trajectoryLength = updated;
 
 	if (v > 0)
 		time += static_cast<long double>(lstep) / v;
@@ -226,6 +230,7 @@ ref_ptr<Candidate> Candidate::clone(bool recursive) const {
 	cloned->redshift = redshift;
 	cloned->weight = weight;
 	cloned->trajectoryLength = trajectoryLength;
+	cloned->trajectoryCompensation = trajectoryCompensation;
 	cloned->time = time;
 	cloned->currentStep = currentStep;
 	cloned->nextStep = nextStep;
