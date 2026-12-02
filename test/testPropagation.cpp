@@ -646,9 +646,9 @@ TEST(testSimplePropagation, smallStepsAtLargePosition) {
     SimplePropagation propagation(1., 1.);
     for (int i = 0; i < 1024; ++i)
         propagation.process(&c);
-    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+    EXPECT_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_EQ(0., c.current.getPosition().y);
+    EXPECT_EQ(0., c.current.getPosition().z);
 }
 
 TEST(testPropagationCK, neutralSmallStepsAtLargePosition) {
@@ -660,9 +660,9 @@ TEST(testPropagationCK, neutralSmallStepsAtLargePosition) {
         1e-8, 1., 1.);
     for (int i = 0; i < 1024; ++i)
         propagation.process(&c);
-    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+    EXPECT_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_EQ(0., c.current.getPosition().y);
+    EXPECT_EQ(0., c.current.getPosition().z);
 }
 
 TEST(testPropagationCK, chargedSmallStepsAtLargePosition) {
@@ -674,9 +674,9 @@ TEST(testPropagationCK, chargedSmallStepsAtLargePosition) {
         1e-8, 1., 1.);
     for (int i = 0; i < 1024; ++i)
         propagation.process(&c);
-    EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
-    EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+    EXPECT_EQ(origin + 1024., c.current.getPosition().x);
+    EXPECT_EQ(0., c.current.getPosition().y);
+    EXPECT_EQ(0., c.current.getPosition().z);
 }
 
 } // namespace crpropa
@@ -701,10 +701,10 @@ void checkBPSmallPositionIncrements(int id) {
             propagation.process(&c);
         }
 
-        EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
-        EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
-        EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
-        EXPECT_DOUBLE_EQ(1024., c.getTrajectoryLength());
+        EXPECT_EQ(origin + 1024., c.current.getPosition().x);
+        EXPECT_EQ(0., c.current.getPosition().y);
+        EXPECT_EQ(0., c.current.getPosition().z);
+        EXPECT_EQ(1024., c.getTrajectoryLength());
     }
 }
 
