@@ -5,42 +5,38 @@
 #include <vector>
 
 namespace crpropa {
-	void PropagationBP::tryStep(const Y &y, Y &out, Y &error, double h,
-			double z, double q, double p) const {
-		out = dY(y.x, y.u, h, z, q, p);  // 1 step with h
 
-		Y outHelp = dY(y.x, y.u, h/2, z, q, p);  // 2 steps with h/2
-		Y outCompare = dY(outHelp.x, outHelp.u, h/2, z, q, p);
-
-		error = errorEstimation(out.x , outCompare.x , h);
+	void PropagationBP::tryStepIncrement(const Y &y, Y &out, Y &error,
+			double h, double z, double q, double p) const {
+		out = dYIncrement(y.x, y.u, h, z, q, p);
+		Y first = dYIncrement(y.x, y.u, h / 2., z, q, p);
+		Y second = dYIncrement(y.x + first.x, first.u, h / 2., z, q, p);
+		error = errorEstimation(out.x, first.x + second.x, h);
 	}
 
-
-	PropagationBP::Y PropagationBP::dY(Vector3d pos, Vector3d dir, double step,
-			double z, double q, double p) const {
-		// half leap frog step in the position
-		pos += dir * step / 2.;
-
-		// get B field at particle position
-		Vector3d B = getFieldAtPosition(pos, z);
-
-		// Boris help vectors
-		Vector3d t = B * (q * step / (2. * p));
-		Vector3d s = t * (2. / (1. + t.dot(t)));
-		Vector3d v_help;
-
-		// Boris push
-		v_help = dir + dir.cross(t);
-		dir = dir + v_help.cross(s);
-
-		// Avoid numerical drift in the norm of the direction vector
-		dir = dir.getUnitVector();
-
-		// the other half leap frog step in the position
-		pos += dir * step / 2.;
-		return Y(pos, dir);
+	void PropagationBP::tryStep(const Y &y, Y &out, Y &error,
+			double h, double z, double q, double p) const {
+		tryStepIncrement(y, out, error, h, z, q, p);
+		out.x += y.x;
 	}
 
+	PropagationBP::Y PropagationBP::dYIncrement(Vector3d pos, Vector3d dir,
+			double step, double z, double q, double p) const {
+		const Vector3d half = dir * (step / 2.);
+		const Vector3d B = getFieldAtPosition(pos + half, z);
+		const Vector3d t = B * (q * step / (2. * p));
+		const Vector3d s = t * (2. / (1. + t.dot(t)));
+		const Vector3d vHelp = dir + dir.cross(t);
+		dir = (dir + vHelp.cross(s)).getUnitVector();
+		return Y(half + dir * (step / 2.), dir);
+	}
+
+	PropagationBP::Y PropagationBP::dY(Vector3d pos, Vector3d dir,
+			double step, double z, double q, double p) const {
+		Y out = dYIncrement(pos, dir, step, z, q, p);
+		out.x += pos;
+		return out;
+	}
 
 	// with a fixed step size
 	PropagationBP::PropagationBP(ref_ptr<MagneticField> field, double fixedStep) :
@@ -76,7 +72,7 @@ namespace crpropa {
 		// rectilinear propagation for neutral particles
 		if (q == 0) {
 			step = clip(candidate->getNextStep(), minStep, maxStep);
-			current.setPosition(yIn.x + yIn.u * step);
+			current.advancePosition(yIn.u * step);
 			candidate->setCurrentStep(step);
 			candidate->setNextStep(maxStep);
 			return;
@@ -95,7 +91,7 @@ namespace crpropa {
 		// if minStep is the same as maxStep the adaptive algorithm with its error
 		// estimation is not needed and the computation time can be saved:
 		if (minStep == maxStep){
-			yOut = dY(yIn.x, yIn.u, step, z, q, p);
+			yOut = dYIncrement(yIn.x, yIn.u, step, z, q, p);
 		} else {
 			step = clip(candidate->getNextStep(), minStep, maxStep);
 			newStep = step;
@@ -103,7 +99,7 @@ namespace crpropa {
 
 			// try performing step until the target error (tolerance) or the minimum/maximum step size has been reached
 			while (true) {
-				tryStep(yIn, yOut, yErr, step, z, q, p);
+				tryStepIncrement(yIn, yOut, yErr, step, z, q, p);
 				r = yErr.u.getR() / tolerance;  // ratio of absolute direction error and tolerance
 				if (r > 1) {  // large direction error relative to tolerance, try to decrease step size
 					if (step == minStep)  // already minimum step size
@@ -125,7 +121,7 @@ namespace crpropa {
 			}
 		}
 
-		current.setPosition(yOut.x);
+		current.advancePosition(yOut.x);
 		current.setDirection(yOut.u.getUnitVector());
 		candidate->setCurrentStep(step);
 		candidate->setNextStep(newStep);

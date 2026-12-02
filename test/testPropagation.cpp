@@ -680,3 +680,40 @@ TEST(testPropagationCK, chargedSmallStepsAtLargePosition) {
 }
 
 } // namespace crpropa
+
+
+namespace crpropa {
+
+void checkBPSmallPositionIncrements(int id) {
+    for (int adaptive = 0; adaptive < 2; ++adaptive) {
+        SCOPED_TRACE(adaptive);
+        const double origin = 1e16;
+        Candidate c(id, 1 * TeV, Vector3d(origin, 0., 0.),
+                    Vector3d(1., 0., 0.));
+        ref_ptr<MagneticField> field =
+            new UniformMagneticField(Vector3d(0., 0., 0.));
+        PropagationBP propagation(field, 1.);
+        if (adaptive)
+            propagation = PropagationBP(field, 1e-4, 1., 2.);
+
+        for (int i = 0; i < 1024; ++i) {
+            c.setNextStep(1.);
+            propagation.process(&c);
+        }
+
+        EXPECT_DOUBLE_EQ(origin + 1024., c.current.getPosition().x);
+        EXPECT_DOUBLE_EQ(0., c.current.getPosition().y);
+        EXPECT_DOUBLE_EQ(0., c.current.getPosition().z);
+        EXPECT_DOUBLE_EQ(1024., c.getTrajectoryLength());
+    }
+}
+
+TEST(testPropagationBP, neutralSmallStepsAtLargePositionBP) {
+    checkBPSmallPositionIncrements(22);
+}
+
+TEST(testPropagationBP, chargedSmallStepsAtLargePositionBP) {
+    checkBPSmallPositionIncrements(nucleusId(1, 1));
+}
+
+} // namespace crpropa

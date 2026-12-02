@@ -58,6 +58,12 @@ private:
 	double minStep; /** minimum step size of the propagation */
 	double maxStep; /** maximum step size of the propagation */
 
+	Y dYIncrement(Vector3d pos, Vector3d dir, double step,
+			double z, double q, double p) const;
+	void tryStepIncrement(const Y &y, Y &out, Y &error, double h,
+			double z, double q, double p) const;
+
+
 public:
 	/** Default constructor for the Boris push. It is constructed with a fixed step size.
 	 * @param field
