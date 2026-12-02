@@ -644,6 +644,10 @@ if(ENABLE_TESTING)
   function(addTest testName)
     add_executable(${testName} ${CMAKE_CURRENT_SOURCE_DIR}/test/${testName}.cpp)
     target_link_libraries(${testName} PRIVATE crpropa gtest gtest_main pthread ${COVERAGE_LIBS})
+    if(ENABLE_PYTHON AND Python_FOUND)
+      target_link_libraries(${testName} PRIVATE Python::Python)
+    endif()
+
     add_test(NAME ${testName} COMMAND ${CRPROPA_TESTS_PATH}/${testName})
   endfunction()
 
